@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Blast &amp; Agent Dashboard</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-raised: #fbfcfe;
+      --surface-muted: #eef2f6;
+      --ink: #101828;
+      --ink-strong: #050812;
+      --muted: #647084;
+      --muted-strong: #475467;
+      --line: #dce3ec;
+      --line-strong: #bac7d5;
+      --primary: #087f5b;
+      --primary-hover: #066b4d;
+      --primary-soft: #e8f6f0;
+      --accent: #375dfb;
+      --accent-soft: #eef2ff;
+      --warning: #b7791f;
+      --warning-soft: #fff5d6;
+      --danger: #c81e4a;
+      --danger-soft: #ffe9ee;
+      --success: #0d9463;
+      --success-soft: #e7f8ef;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --shadow: 0 14px 38px rgba(16, 24, 40, 0.08);
+      --shadow-sm: 0 8px 20px rgba(16, 24, 40, 0.06);
+      --focus: 0 0 0 4px rgba(8, 127, 91, 0.16);
+      --font-main: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --table-head: #f0f4f8;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111315;
+      --surface: #191c20;
+      --surface-raised: #20242a;
+      --surface-muted: #252a31;
+      --ink: #f4f7fb;
+      --ink-strong: #ffffff;
+      --muted: #9ca8b7;
+      --muted-strong: #c4ccd7;
+      --line: #303842;
+      --line-strong: #46515f;
+      --primary: #1fc58f;
+      --primary-hover: #37d39f;
+      --primary-soft: rgba(31, 197, 143, 0.14);
+      --accent: #8da2ff;
+      --accent-soft: rgba(141, 162, 255, 0.15);
+      --warning: #f4be4f;
+      --warning-soft: rgba(244, 190, 79, 0.14);
+      --danger: #ff6688;
+      --danger-soft: rgba(255, 102, 136, 0.14);
+      --success: #37d39f;
+      --success-soft: rgba(55, 211, 159, 0.14);
+      --shadow: 0 16px 42px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 10px 24px rgba(0, 0, 0, 0.28);
+      --focus: 0 0 0 4px rgba(31, 197, 143, 0.22);
+      --table-head: #22272e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-main);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+      border-color: var(--primary);
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 2000;
+      transform: translateY(-150%);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .container {
+      width: min(100%, 1520px);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: center;
+      margin: -1px -24px 24px;
+      padding: 16px 24px;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-width: 0;
+      flex: 1;
+    }
+
+
+
+    .title-block {
+      min-width: 0;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      color: var(--ink-strong);
+      font-size: clamp(20px, 2vw, 28px);
+      font-weight: 850;
+      letter-spacing: 0;
+      line-height: 1.18;
+    }
+
+    .eyebrow {
+      margin-bottom: 3px;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .app-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      min-height: 36px;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      color: var(--muted-strong);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .nav-link.active {
+      color: var(--ink-strong);
+      background: var(--surface);
+      border-color: var(--line);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted-strong);
+      font-size: 13px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 5px var(--success-soft);
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      font-weight: 750;
+    }
+
+    .message[hidden] {
+      display: none;
+    }
+
+    .message.success {
+      border-color: color-mix(in srgb, var(--success) 34%, var(--line));
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .message.error {
+      border-color: color-mix(in srgb, var(--danger) 34%, var(--line));
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .screen[hidden] {
+      display: none;
+    }
+
+    .upload-panel,
+    .control-center,
+    .admin-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .upload-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 26px;
+      padding: 18px;
+    }
+
+    .file-control {
+      display: grid;
+      grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .file-name {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--muted-strong);
+      font-size: 13px;
+      font-weight: 750;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    select,
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    .file-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 12px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    select:hover,
+    input[type="text"]:hover,
+    input[type="date"]:hover,
+    textarea:hover,
+    .file-input:hover {
+      border-color: var(--line-strong);
+    }
+
+    select:disabled,
+    input:disabled,
+    textarea:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      line-height: 1.6;
+    }
+
+    .primary-button,
+    .secondary-button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 850;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .primary-button {
+      color: #ffffff;
+      background: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .primary-button:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .secondary-button {
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+    }
+
+    .secondary-button:hover {
+      background: var(--surface-muted);
+      border-color: var(--line-strong);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .danger-button {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .danger-button:hover {
+      background: color-mix(in srgb, var(--danger) 88%, #000000);
+      border-color: color-mix(in srgb, var(--danger) 88%, #000000);
+    }
+
+    .icon-button {
+      width: 42px;
+      min-width: 42px;
+      padding: 0;
+      border-radius: 999px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 28px 0 12px;
+      color: var(--ink-strong);
+      font-size: 16px;
+      font-weight: 850;
+      line-height: 1.25;
+    }
+
+    .section-title::after {
+      content: "";
+      height: 1px;
+      flex: 1 1 auto;
+      background: var(--line);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(218px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 76px;
+      padding: 14px 14px 14px 18px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--accent);
+    }
+
+    .card-label,
+    .card b {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .card-value,
+    .card span {
+      color: var(--ink-strong);
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .card.agent::before {
+      background: var(--accent);
+    }
+
+    .card.voice::before {
+      background: #d97706;
+    }
+
+    .card.success::before {
+      background: var(--success);
+    }
+
+    .card.warning::before {
+      background: var(--warning);
+    }
+
+    .card.danger::before {
+      background: var(--danger);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      display: grid;
+      min-height: 92px;
+      place-items: center;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .control-center {
+      margin-top: 26px;
+      padding: 16px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(132px, auto)) minmax(220px, 1fr) minmax(156px, auto) auto;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .multi-select {
+      position: relative;
+      min-width: 0;
+    }
+
+    .multi-select>button {
+      position: relative;
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 34px 10px 12px;
+      overflow: hidden;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 750;
+      text-align: left;
+      text-overflow: ellipsis;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .multi-select>button::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 13px;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: translateY(-62%) rotate(45deg);
+      transition: transform 0.18s ease;
+    }
+
+    .multi-select.active>button {
+      border-color: var(--primary);
+      box-shadow: var(--focus);
+    }
+
+    .multi-select.active>button::after {
+      transform: translateY(-32%) rotate(225deg);
+    }
+
+    #numberFilter {
+      min-width: 0;
+    }
+
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      z-index: 1200;
+      display: none;
+      width: max-content;
+      min-width: 250px;
+      max-width: 420px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      animation: dropdownIn 0.2s cubic-bezier(0, 0, 0.2, 1);
+      transform-origin: top left;
+    }
+
+    .report-date-picker {
+      width: min(100%, 320px);
+    }
+
+    .report-calendar-popover {
+      width: 306px;
+      min-width: 306px;
+      max-width: calc(100vw - 32px);
+      padding: 10px;
+    }
+
+    .calendar-container {
+      width: 100%;
+      padding: 0;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .calendar-title {
+      font-weight: 850;
+      font-size: 14px;
+      color: var(--ink-strong);
+    }
+
+    .calendar-nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: flex;
+      width: 30px;
+      height: 30px;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--muted-strong);
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .weekday {
+      font-size: 11px;
+      font-weight: 850;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .day {
+      display: flex;
+      aspect-ratio: 1;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      background: transparent;
+      min-height: 34px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      cursor: not-allowed;
+      transition: all 0.15s ease;
+      color: var(--muted);
+      pointer-events: none;
+      opacity: 0.3;
+    }
+
+    .day.available {
+      color: var(--ink);
+      opacity: 1;
+      pointer-events: auto;
+      background: var(--primary-soft);
+      cursor: pointer;
+      font-weight: 850;
+    }
+
+    .day.available:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .day.selected {
+      background: var(--primary);
+      color: white !important;
+      box-shadow: 0 4px 10px rgba(8, 127, 91, 0.3);
+    }
+
+    .day.today {
+      border: 2px solid var(--primary);
+    }
+
+    .day.other-month {
+      visibility: hidden;
+    }
+
+    .multi-select.active .dropdown,
+    .dropdown.active {
+      display: block;
+    }
+
+    .filter-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 36px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .filter-option:hover {
+      background: var(--surface-muted);
+    }
+
+    .filter-option input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .dropdown-tools {
+      position: sticky;
+      top: -8px;
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+      margin: -8px -8px 8px;
+      padding: 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dropdown-empty {
+      padding: 14px 10px;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .mini-button {
+      flex: 1;
+      min-height: 30px;
+      padding: 7px 10px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .mini-button:hover {
+      background: var(--primary-soft);
+    }
+
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    #rowCount {
+      color: var(--ink-strong);
+      font-size: 14px;
+      font-weight: 850;
+    }
+
+    .helper-text {
+      max-width: 820px;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .export-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      max-height: min(62vh, 640px);
+      overflow: auto;
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 12px 14px;
+      background: var(--table-head);
+      color: var(--muted-strong);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    td {
+      max-width: 280px;
+      padding: 13px 14px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    td:nth-child(2),
+    td:nth-child(9) {
+      white-space: normal;
+    }
+
+    tr:hover td {
+      background: var(--primary-soft);
+    }
+
+    .empty-row td {
+      height: 120px;
+      color: var(--muted);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .result-chip {
+      display: inline-flex;
+      max-width: 100%;
+      align-items: center;
+      justify-content: center;
+      min-height: 24px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: normal;
+    }
+
+    .chip-success {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .chip-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .chip-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .chip-muted {
+      background: var(--surface-muted);
+      color: var(--muted-strong);
+    }
+
+    .admin-panel {
+      margin-bottom: 16px;
+      padding: 18px;
+    }
+
+    .admin-panel .section-title {
+      margin-top: 0;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+      gap: 14px 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    .field-label {
+      padding-top: 10px;
+      color: var(--muted-strong);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .admin-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1180px) {
+      .filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      #numberFilter {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .container {
+        padding: 16px;
+      }
+
+      .app-header {
+        grid-template-columns: 1fr;
+        margin-right: -16px;
+        margin-left: -16px;
+        padding: 14px 16px;
+      }
+
+      .brand-row {
+        align-items: flex-start;
+      }
+
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+      }
+
+      .app-nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+      }
+
+      .status-strip {
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .upload-panel,
+      .file-control,
+      .table-toolbar,
+      .admin-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .upload-panel {
+        align-items: stretch;
+      }
+
+      .file-name {
+        white-space: normal;
+      }
+
+      .filters {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #numberFilter {
+        grid-column: 1 / -1;
+      }
+
+      .table-toolbar {
+        display: grid;
+        align-items: stretch;
+      }
+
+      .export-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .primary-button,
+      .secondary-button {
+        width: 100%;
+      }
+
+      .icon-button {
+        width: 42px;
+      }
+
+      .admin-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        padding: 12px;
+      }
+
+      .app-header {
+        margin-right: -12px;
+        margin-left: -12px;
+        padding: 12px;
+      }
+
+      .title-block h1 {
+        font-size: 19px;
+      }
+
+      .eyebrow {
+        font-size: 10px;
+      }
+
+      .status-pill {
+        min-height: 34px;
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      .upload-panel,
+      .control-center,
+      .admin-panel {
+        padding: 12px;
+      }
+
+      .filters,
+      .cards-grid,
+      .export-actions,
+      .admin-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title {
+        align-items: flex-start;
+      }
+
+      .section-title::after {
+        display: none;
+      }
+
+      .dropdown {
+        position: fixed;
+        top: auto;
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        max-height: 55vh;
+      }
+
+      .card {
+        min-height: 68px;
+      }
+
+      .card-value,
+      .card span {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <a class="skip-link" href="#dashboardScreen">Skip to content</a>
+
+  <div class="container">
+
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="title-block">
+          <div class="eyebrow">Campaign Operations</div>
+          <h1>Voice Blast &amp; Agent Dashboard</h1>
+        </div>
+
+      </div>
+      <div class="status-strip">
+        <button id="themeToggle" class="secondary-button icon-button" type="button" aria-label="Toggle theme">
+          <svg id="sunIcon" style="display:none;" width="20" height="20" fill="none" stroke="currentColor"
+            stroke-width="2" viewBox="0 0 24 24">
+            <path
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 7a5 5 0 100 10 5 5 0 000-10z" />
+          </svg>
+          <svg id="moonIcon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+        <div class="status-pill"><span class="status-dot"></span><span id="uploadMeta">Ready</span></div>
+        <div class="status-pill"><span id="totalMeta">0 records</span></div>
+      </div>
+    </header>
+
+    <div class="message" id="messageBox" hidden></div>
+
+    <main class="screen active" id="dashboardScreen" tabindex="-1">
+      <div class="upload-panel">
+        <div class="file-control">
+          <div class="multi-select report-date-picker" id="cloudDatePicker">
+            <button type="button" id="cloudDateButton" aria-haspopup="dialog" aria-expanded="false">Select report date</button>
+            <div class="dropdown report-calendar-popover" id="calendarDropdown">
+              <div class="calendar-container" aria-label="Report calendar">
+                <div class="calendar-header">
+                  <span class="calendar-title" id="calendarMonthYear">May 2026</span>
+                  <div class="calendar-nav">
+                    <button type="button" class="nav-btn" id="prevMonth" aria-label="Previous Month">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                    </button>
+                    <button type="button" class="nav-btn" id="nextMonth" aria-label="Next Month">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="calendar-weekdays">
+                  <div class="weekday">S</div><div class="weekday">M</div><div class="weekday">T</div>
+                  <div class="weekday">W</div><div class="weekday">T</div><div class="weekday">F</div>
+                  <div class="weekday">S</div>
+                </div>
+                <div class="calendar-days" id="calendarDays"></div>
+              </div>
+            </div>
+          </div>
+          <span class="file-name" id="fileName">Select a date from the calendar</span>
+        </div>
+        <button class="primary-button" id="analyseButton" type="button">Load Data</button>
+      </div>
+
+      <div class="section-title">Agent Call Summary - Manual Calls</div>
+      <div class="cards-grid" id="agentCards">
+        <div class="empty-state">No data loaded</div>
+      </div>
+
+      <div class="section-title">Voice Blast Summary - Automated Calls</div>
+      <div class="cards-grid" id="vbCards">
+        <div class="empty-state">No data loaded</div>
+      </div>
+
+      <div class="control-center">
+        <div class="filters">
+
+          <div class="multi-select" id="dateBox">
+            <button type="button" id="dateButton" data-dropdown-target="dateBox" aria-haspopup="listbox"
+              aria-expanded="false">Date</button>
+            <div class="dropdown" id="dateOptions"></div>
+          </div>
+
+          <div class="multi-select" id="campaignBox">
+            <button type="button" id="campaignButton" data-dropdown-target="campaignBox" aria-haspopup="listbox"
+              aria-expanded="false">Campaign</button>
+            <div class="dropdown" id="campaignOptions"></div>
+          </div>
+
+          <div class="multi-select" id="agentBox">
+            <button type="button" id="agentButton" data-dropdown-target="agentBox" aria-haspopup="listbox"
+              aria-expanded="false">Agent</button>
+            <div class="dropdown" id="agentOptions"></div>
+          </div>
+
+          <div class="multi-select" id="outcomeBox">
+            <button type="button" id="outcomeButton" data-dropdown-target="outcomeBox" aria-haspopup="listbox"
+              aria-expanded="false">Call Result</button>
+            <div class="dropdown" id="outcomeOptions"></div>
+          </div>
+
+          <input type="text" id="numberFilter" placeholder="Search phone number" aria-label="Search phone number">
+
+          <div class="multi-select" id="durationBox">
+            <button type="button" id="durationButton" data-dropdown-target="durationBox" aria-haspopup="listbox"
+              aria-expanded="false">Call Duration</button>
+            <div class="dropdown" id="durationOptions"></div>
+          </div>
+
+          <button class="secondary-button" id="clearFiltersButton" type="button">Clear</button>
+
+        </div>
+
+        <div class="table-toolbar">
+          <div>
+            <div id="rowCount"></div>
+            <div class="helper-text" id="activeFilterText"></div>
+          </div>
+          <div class="export-actions">
+            <button class="secondary-button" id="exportCsvButton" type="button" disabled>Export CSV</button>
+            <button class="primary-button" id="exportXlsxButton" type="button" disabled>Export XLSX</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="dataTable" aria-label="Filtered call records"></table>
+      </div>
+    </main>
+
+    <section class="screen" id="adminScreen" hidden>
+      <div class="admin-panel">
+        <div class="section-title">Admin Data Upload</div>
+        <div class="admin-grid">
+          <label class="field-label" for="adminDate">Data Date</label>
+          <input type="date" id="adminDate">
+
+          <label class="field-label" for="adminFileInputOne">Excel File 1</label>
+          <input type="file" id="adminFileInputOne" accept=".xlsx, .xls, .csv" class="file-input">
+
+          <label class="field-label" for="adminFileInputTwo">Excel File 2</label>
+          <input type="file" id="adminFileInputTwo" accept=".xlsx, .xls, .csv" class="file-input">
+
+          <label class="field-label" for="adminJsonPaste">JSON Data (Paste)</label>
+          <textarea id="adminJsonPaste" spellcheck="false" placeholder='[{"Date":"05-05-2026",...}]'></textarea>
+        </div>
+        <div class="admin-actions">
+          <button class="secondary-button" id="clearAdminButton" type="button">Clear</button>
+          <button class="primary-button" id="saveJsonButton" type="button">Save &amp; Load</button>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <div class="section-title">Download Existing Data</div>
+        <div class="admin-grid">
+          <label class="field-label" for="downloadDateSelector">Select Saved Date</label>
+          <select id="downloadDateSelector">
+            <option value="">No saved data</option>
+          </select>
+        </div>
+        <div class="admin-actions">
+          <button class="primary-button" id="downloadSavedButton" type="button">Download JSON</button>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <div class="section-title">Clear Existing Data</div>
+        <div class="admin-grid">
+          <label class="field-label" for="clearDateSelector">Select Date to Delete</label>
+          <select id="clearDateSelector">
+            <option value="">No saved data</option>
+          </select>
+        </div>
+        <div class="admin-actions">
+          <button class="primary-button danger-button" id="deleteSavedButton" type="button">Delete
+            Date</button>
+        </div>
+      </div>
+
+
+    </section>
+
+  </div>
+
+  <script>
+
+    let allRows = [];
+    let filteredRows = [];
+    let availableDates = [];
+    let staticAvailableDates = [];
+    let savedDatasets = {};
+    let messageTimer = null;
+    let renderTimer = null;
+    let adminSaveTimer = null;
+
+    // ── Theme management ──────────────────────────────────────────────────────────
+    const THEME_KEY = "voiceBlastDashboard.theme";
+    const currentTheme = localStorage.getItem(THEME_KEY) || "light";
+    document.documentElement.setAttribute("data-theme", currentTheme);
+
+    function updateThemeIcons(theme) {
+      document.getElementById("sunIcon").style.display = theme === "dark" ? "block" : "none";
+      document.getElementById("moonIcon").style.display = theme === "dark" ? "none" : "block";
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const newTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", newTheme);
+      localStorage.setItem(THEME_KEY, newTheme);
+      updateThemeIcons(newTheme);
+    });
+
+    updateThemeIcons(currentTheme);
+
+    const TABLE_RENDER_LIMIT = 50000;
+    const SAVED_DATASETS_KEY = "voiceBlastDashboard.savedJsonDatasets";
+
+    // ── Supabase Configuration ──────────────────────────────────────────────────
+    const SUPABASE_URL = "https://osmfaabpallqrlxdrwsp.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zbWZhYWJwYWxscXJseGRyd3NwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5ODQwOTcsImV4cCI6MjA5MzU2MDA5N30.81cM6beqdQ1dsUVNDL3ui656lHoLjkIf9xJEdsr3sp8";
+    const BUCKET_NAME = "reports";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ── GZIP Engine ──────────────────────────────────────────────────────────────
+    async function compressData(json) {
+      const string = JSON.stringify(json);
+      const stream = new Blob([string]).stream();
+      const compressedStream = stream.pipeThrough(new CompressionStream("gzip"));
+      const chunks = [];
+      const reader = compressedStream.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+      }
+      return new Blob(chunks);
+    }
+
+    async function decompressData(blob) {
+      const ds = new DecompressionStream("gzip");
+      const decompressedStream = blob.stream().pipeThrough(ds);
+      const response = new Response(decompressedStream);
+      const text = await response.text();
+      return JSON.parse(text);
+    }
+
+    // ── Cloud Storage Logic ─────────────────────────────────────────────────────
+    async function getSavedEntriesFromCloud() {
+      try {
+        const { data, error } = await supabaseClient.storage.from(BUCKET_NAME).list("", {
+          sortBy: { column: "name", order: "desc" }
+        });
+        if (error) throw error;
+        // Filter for .json.gz or .json files and map to expected format
+        return (data || [])
+          .filter(f => f.name.endsWith(".json.gz") || f.name.endsWith(".json"))
+          .map(f => ({
+            file: f.name,
+            date: f.name.replace(/\.json(\.gz)?$/, ""),
+            size: f.metadata?.size || 0
+          }));
+      } catch (err) {
+        console.error("Cloud list error:", err);
+        return [];
+      }
+    }
+
+    async function downloadFromCloud(fileName) {
+      try {
+        const { data, error } = await supabaseClient.storage.from(BUCKET_NAME).download(fileName);
+        if (error) throw error;
+
+        if (fileName.endsWith(".gz")) {
+          return await decompressData(data);
+        } else {
+          return JSON.parse(await data.text());
+        }
+      } catch (err) {
+        console.error("Cloud download error:", err);
+        throw err;
+      }
+    }
+
+    async function uploadToCloud(fileName, json) {
+      try {
+        const compressedBlob = await compressData(json);
+        const { error } = await supabaseClient.storage.from(BUCKET_NAME).upload(`${fileName}.gz`, compressedBlob, {
+          upsert: true,
+          contentType: "application/gzip"
+        });
+        if (error) throw error;
+      } catch (err) {
+        console.error("Cloud upload error:", err);
+        throw err;
+      }
+    }
+
+    async function deleteFromCloud(fileName) {
+      try {
+        const { error } = await supabaseClient.storage.from(BUCKET_NAME).remove([fileName]);
+        if (error) throw error;
+      } catch (err) {
+        console.error("Cloud delete error:", err);
+        throw err;
+      }
+    }
+
+    const outcomeLabels = {
+      A: "Answered",
+      B: "Busy",
+      DC: "Call Disconnected",
+      N: "No Response",
+      NP: "Invalid / Switched Off",
+      AB: "Busy - Voice Blast",
+      ADC: "Disconnected - Voice Blast",
+      NA: "No Response - Voice Blast",
+      PDROP: "Call Dropped",
+      PU: "Answered & Immediately Disconnected",
+      SVYCLM: "IVR Message Fully Listened"
+    };
+
+    const fieldAliases = {
+      date: ["Date", "Call Date"],
+      campaign: ["CampaignID", "Campaign ID", "Campaign", "Campaign Name"],
+      number: ["Dialed_Number", "Dialed Number", "Phone Number", "Mobile", "Mobile Number"],
+      duration: ["Duration", "Call Duration", "Talk Time"],
+      agent: ["Agent ID", "AgentID", "Agent"],
+      outcome: ["Call Outcome", "Outcome", "Call Result"],
+      connect: ["Connect /Non Connect", "Connect/Non Connect", "Connection Status", "Connect Non Connect"],
+      name: ["First Name", "Customer Name", "Name"],
+      address: ["Address 1", "Address", "Customer Address"]
+    };
+
+    const filterButtons = {
+      dateOptions: { buttonId: "dateButton", label: "Date" },
+      campaignOptions: { buttonId: "campaignButton", label: "Campaign" },
+      agentOptions: { buttonId: "agentButton", label: "Agent" },
+      outcomeOptions: { buttonId: "outcomeButton", label: "Call Result" },
+      durationOptions: { buttonId: "durationButton", label: "Call Duration" }
+    };
+
+    const durationLabels = {
+      lt1: "Less than 1 minute",
+      "1to2": "1 to 2 minutes",
+      "2to5": "2 to 5 minutes",
+      gt5: "More than 5 minutes"
+    };
+
+    const exportColumns = [
+      { header: "Call Date", value: row => row.date },
+      { header: "Campaign Name", value: row => row.campaign },
+      { header: "Call Type", value: row => getCallType(row) },
+      { header: "Phone Number", value: row => row.number },
+      { header: "Call Duration", value: row => row.duration },
+      { header: "Duration Seconds", value: row => row.durationSeconds ?? "" },
+      { header: "Agent ID", value: row => row.agent },
+      { header: "Call Result", value: row => outcomeLabels[row.outcome] || row.outcome },
+      { header: "Raw Call Outcome", value: row => row.outcome },
+      { header: "Connection Status", value: row => row.connect },
+      { header: "Customer Name", value: row => row.name },
+      { header: "Customer Address", value: row => row.address }
+    ];
+
+    const dom = {
+      dashboardScreen: document.getElementById("dashboardScreen"),
+      adminScreen: document.getElementById("adminScreen"),
+      cloudDatePicker: document.getElementById("cloudDatePicker"),
+      cloudDateButton: document.getElementById("cloudDateButton"),
+      calendarMonthYear: document.getElementById("calendarMonthYear"),
+      calendarDays: document.getElementById("calendarDays"),
+      prevMonth: document.getElementById("prevMonth"),
+      nextMonth: document.getElementById("nextMonth"),
+      fileName: document.getElementById("fileName"),
+      analyseButton: document.getElementById("analyseButton"),
+      adminDate: document.getElementById("adminDate"),
+      adminFileInputOne: document.getElementById("adminFileInputOne"),
+      adminFileInputTwo: document.getElementById("adminFileInputTwo"),
+      adminJsonPaste: document.getElementById("adminJsonPaste"),
+      saveJsonButton: document.getElementById("saveJsonButton"),
+      clearAdminButton: document.getElementById("clearAdminButton"),
+      downloadDateSelector: document.getElementById("downloadDateSelector"),
+      downloadSavedButton: document.getElementById("downloadSavedButton"),
+      clearDateSelector: document.getElementById("clearDateSelector"),
+      deleteSavedButton: document.getElementById("deleteSavedButton"),
+      uploadMeta: document.getElementById("uploadMeta"),
+      totalMeta: document.getElementById("totalMeta"),
+      agentCards: document.getElementById("agentCards"),
+      vbCards: document.getElementById("vbCards"),
+      dateOptions: document.getElementById("dateOptions"),
+      campaignOptions: document.getElementById("campaignOptions"),
+      agentOptions: document.getElementById("agentOptions"),
+      outcomeOptions: document.getElementById("outcomeOptions"),
+      durationOptions: document.getElementById("durationOptions"),
+      numberFilter: document.getElementById("numberFilter"),
+      clearFiltersButton: document.getElementById("clearFiltersButton"),
+      rowCount: document.getElementById("rowCount"),
+      activeFilterText: document.getElementById("activeFilterText"),
+      exportCsvButton: document.getElementById("exportCsvButton"),
+      exportXlsxButton: document.getElementById("exportXlsxButton"),
+      messageBox: document.getElementById("messageBox"),
+      dataTable: document.getElementById("dataTable")
+    };
+
+    // ── Utilities ─────────────────────────────────────────────────────────────────
+
+    function canonicalKey(value) {
+      return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function findValue(row, aliases) {
+      let wanted = new Set(aliases.map(canonicalKey));
+      for (let k in row) {
+        if (wanted.has(canonicalKey(k))) return row[k];
+      }
+      return "";
+    }
+
+    function normalize(value) {
+      return String(value || "").trim().toUpperCase();
+    }
+
+    function isBlank(value) {
+      return value === undefined || value === null || String(value).trim() === "";
+    }
+
+    function extractValue(row, field) {
+      return findValue(row, fieldAliases[field]);
+    }
+
+    function formatDate(value) {
+      if (isBlank(value)) return "";
+
+      if (value instanceof Date && !isNaN(value)) {
+        return `${String(value.getUTCDate()).padStart(2, '0')}/${String(value.getUTCMonth() + 1).padStart(2, '0')}/${value.getUTCFullYear()}`;
+      }
+
+      if (typeof value === "number") {
+        let d = window.XLSX?.SSF?.parse_date_code(value);
+        if (!d) return "";
+        return `${String(d.d).padStart(2, '0')}/${String(d.m).padStart(2, '0')}/${d.y}`;
+      }
+
+      let text = String(value).trim();
+
+      if (!isNaN(Number(text)) && Number(text) > 30000) {
+        let d = window.XLSX?.SSF?.parse_date_code(Number(text));
+        if (!d) return text;
+        return `${String(d.d).padStart(2, '0')}/${String(d.m).padStart(2, '0')}/${d.y}`;
+      }
+
+      let isoMatch = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (isoMatch) return `${String(isoMatch[3]).padStart(2, "0")}/${String(isoMatch[2]).padStart(2, "0")}/${isoMatch[1]}`;
+
+      let dashboardMatch = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dashboardMatch) {
+        let p1 = Number(dashboardMatch[1]);
+        let p2 = Number(dashboardMatch[2]);
+        let year = dashboardMatch[3];
+        let day, month;
+        if (p1 > 12) { day = p1; month = p2; }
+        else if (p2 > 12) { month = p1; day = p2; }
+        else { day = p1; month = p2; }
+        return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+      }
+
+      return text.replace(/-/g, "/");
+    }
+
+    function secondsToDuration(seconds) {
+      let safeSeconds = Math.max(0, Math.round(seconds));
+      let hours = Math.floor(safeSeconds / 3600);
+      let minutes = Math.floor((safeSeconds % 3600) / 60);
+      let rest = safeSeconds % 60;
+      return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+    }
+
+    function parseDuration(value) {
+      if (isBlank(value)) return { display: "", seconds: null };
+
+      if (typeof value === "number" && Number.isFinite(value)) {
+        let isExcelDayFraction = value > 0 && value < 1;
+        let isLongExcelDuration = value > 1 && value < 10 && !Number.isInteger(value);
+        let seconds = isExcelDayFraction || isLongExcelDuration ? value * 86400 : value;
+        return { display: secondsToDuration(seconds), seconds: Math.round(seconds) };
+      }
+
+      let text = String(value).trim();
+      let numericValue = Number(text);
+
+      if (!text.includes(":") && !isNaN(numericValue) && Number.isFinite(numericValue)) {
+        let isExcelDayFraction = numericValue > 0 && numericValue < 1;
+        let isLongExcelDuration = numericValue > 1 && numericValue < 10 && !Number.isInteger(numericValue);
+        let seconds = isExcelDayFraction || isLongExcelDuration ? numericValue * 86400 : numericValue;
+        return { display: secondsToDuration(seconds), seconds: Math.round(seconds) };
+      }
+
+      let parts = text.split(":").map(Number);
+
+      if (parts.length === 2 && parts.every(Number.isFinite)) {
+        let seconds = (parts[0] * 60) + parts[1];
+        return { display: secondsToDuration(seconds), seconds };
+      }
+
+      if (parts.length === 3 && parts.every(Number.isFinite)) {
+        let seconds = (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+        return { display: secondsToDuration(seconds), seconds };
+      }
+
+      return { display: text, seconds: null };
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>'"]/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[c]));
+    }
+
+    function pluralize(count, singular, plural = `${singular}s`) {
+      return `${count} ${count === 1 ? singular : plural}`;
+    }
+
+    function formatCount(value) {
+      return Number(value || 0).toLocaleString("en-IN");
+    }
+
+    function toIsoDate(value) {
+      let text = String(value || "").trim();
+      let isoMatch = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (isoMatch) return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, "0")}-${String(isoMatch[3]).padStart(2, "0")}`;
+
+      let dashboardMatch = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dashboardMatch) {
+        let p1 = Number(dashboardMatch[1]);
+        let p2 = Number(dashboardMatch[2]);
+        let year = dashboardMatch[3];
+        let day, month;
+        if (p1 > 12) { day = p1; month = p2; }
+        else if (p2 > 12) { month = p1; day = p2; }
+        else { day = p1; month = p2; }
+        return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+
+      return "";
+    }
+
+    function inferDateFromRows(rawRows) {
+      for (let row of rawRows) {
+        let date = toIsoDate(formatDate(extractValue(row || {}, "date")));
+        if (date) return date;
+      }
+      return "";
+    }
+
+    function downloadJson(fileName, data) {
+      let blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      let url = URL.createObjectURL(blob);
+      let link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    function metricCard(label, value, tone = "") {
+      return `<div class="card ${tone}">
+        <div class="card-label">${escapeHtml(label)}</div>
+        <div class="card-value">${escapeHtml(formatCount(value))}</div>
+      </div>`;
+    }
+
+    function outcomeChipClass(outcome) {
+      if (["A", "SVYCLM"].includes(outcome)) return "chip-success";
+      if (["B", "AB", "PU", "PDROP"].includes(outcome)) return "chip-warning";
+      if (["DC", "ADC", "NP"].includes(outcome)) return "chip-danger";
+      return "chip-muted";
+    }
+
+    function getCallType(row) {
+      if (isAgentCall(row)) return "Agent";
+      if (isVoiceBlast(row)) return "Voice Blast";
+      return "Other";
+    }
+
+    // ── Dropdown helpers ──────────────────────────────────────────────────────────
+
+    function toggleDropdown(id) {
+      let target = document.getElementById(id);
+      document.querySelectorAll(".multi-select").forEach(box => {
+        if (box !== target) {
+          box.classList.remove("active");
+          box.querySelector("button")?.setAttribute("aria-expanded", "false");
+        }
+      });
+      target.classList.toggle("active");
+      target.querySelector("button")?.setAttribute("aria-expanded", target.classList.contains("active") ? "true" : "false");
+    }
+
+    function getOptionCheckboxes(containerId) {
+      return [...document.querySelectorAll(`#${containerId} .filter-option input[type="checkbox"]`)];
+    }
+
+    function getSelectionState(containerId) {
+      let options = getOptionCheckboxes(containerId);
+      let selected = options.filter(cb => cb.checked).map(cb => cb.value);
+      let allSelected = options.length > 0 && selected.length === options.length;
+      return { total: options.length, selected, values: new Set(selected), allSelected, isActive: selected.length > 0 && !allSelected };
+    }
+
+    function createMultiOptions(containerId, values, labelMap = null) {
+      let unique = [...new Set(values.filter(v => !isBlank(v)))]
+        .sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }));
+
+      document.getElementById(containerId).innerHTML = unique.length
+        ? unique.map(v => {
+          let display = labelMap ? (labelMap[v] || v) : v;
+          return `<label class="filter-option"><input type="checkbox" value="${escapeHtml(v)}"> <span>${escapeHtml(display)}</span></label>`;
+        }).join("")
+        : `<div class="dropdown-empty">No options</div>`;
+
+      if (unique.length) {
+        document.getElementById(containerId).insertAdjacentHTML("afterbegin", `
+      <div class="dropdown-tools">
+        <button class="mini-button" type="button" data-filter-action="select-all" data-filter-container="${escapeHtml(containerId)}">Select all</button>
+        <button class="mini-button" type="button" data-filter-action="clear" data-filter-container="${escapeHtml(containerId)}">Clear</button>
+      </div>
+    `);
+      }
+    }
+
+    // ── UI state ──────────────────────────────────────────────────────────────────
+
+    function updateFilterButtonLabels() {
+      Object.entries(filterButtons).forEach(([containerId, config]) => {
+        let state = getSelectionState(containerId);
+        let label = config.label;
+        if (state.allSelected) label = `${config.label} (All)`;
+        else if (state.selected.length) label = `${config.label} (${state.selected.length})`;
+        document.getElementById(config.buttonId).innerText = label;
+      });
+    }
+
+    function updateDashboardMeta(fileCount = 0, skippedCount = 0) {
+      dom.uploadMeta.innerText = fileCount ? `${pluralize(fileCount, "file")} loaded` : "Ready";
+      dom.totalMeta.innerText = skippedCount
+        ? `${pluralize(allRows.length, "record")} loaded, ${skippedCount} skipped`
+        : pluralize(allRows.length, "record");
+    }
+
+    function setProcessing(isProcessing) {
+      dom.analyseButton.disabled = isProcessing;
+      dom.analyseButton.innerText = isProcessing ? "Loading..." : "Load Data";
+    }
+
+    function showMessage(text, type = "success") {
+      window.clearTimeout(messageTimer);
+      dom.messageBox.hidden = false;
+      dom.messageBox.className = `message ${type}`;
+      dom.messageBox.innerText = text;
+      messageTimer = window.setTimeout(() => { dom.messageBox.hidden = true; }, 6000);
+    }
+
+    function resetFilterInputs() {
+      document.querySelectorAll(".dropdown input").forEach(cb => cb.checked = false);
+      dom.numberFilter.value = "";
+    }
+
+    function clearFilters() {
+      resetFilterInputs();
+      renderTable();
+    }
+
+    // ── Row parsing ───────────────────────────────────────────────────────────────
+
+    function normalizeRow(rawRow) {
+      let outcome = normalize(extractValue(rawRow, "outcome"));
+      let duration = parseDuration(extractValue(rawRow, "duration"));
+      let number = String(extractValue(rawRow, "number") || "").trim();
+      return {
+        skipped: false,
+        row: {
+          date: formatDate(extractValue(rawRow, "date")),
+          campaign: String(extractValue(rawRow, "campaign") || "").trim(),
+          number,
+          numberSearch: number.toLowerCase(),
+          duration: duration.display,
+          durationSeconds: duration.seconds,
+          agent: String(extractValue(rawRow, "agent") || "").trim(),
+          outcome,
+          connect: String(extractValue(rawRow, "connect") || "").trim(),
+          name: String(extractValue(rawRow, "name") || "").trim(),
+          address: String(extractValue(rawRow, "address") || "").trim()
+        }
+      };
+    }
+
+    function normalizeRawRows(rawRows) {
+      let rows = [];
+      let skippedRows = 0;
+
+      rawRows.forEach(rawRow => {
+        let result = normalizeRow(rawRow || {});
+        rows.push(result.row);
+      });
+
+      return { rows, skippedRows };
+    }
+
+    // ── Dashboard load ────────────────────────────────────────────────────────────
+
+    function loadRowsIntoDashboard(rows, fileCount = 0, skippedRows = 0) {
+      allRows = rows;
+      resetFilterInputs();
+      populateFilters();
+      updateDashboardMeta(fileCount, skippedRows);
+      renderTable();
+    }
+
+    // ── Storage ───────────────────────────────────────────────────────────────────
+
+    const DB_NAME = "VoiceBlastDB";
+    const STORE_NAME = "keyvaluepairs";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        let req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          let db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGet(key) {
+      let db = await openDB();
+      return new Promise((resolve, reject) => {
+        let tx = db.transaction(STORE_NAME, "readonly");
+        let req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function idbSet(key, value) {
+      let db = await openDB();
+      return new Promise((resolve, reject) => {
+        let tx = db.transaction(STORE_NAME, "readwrite");
+        let req = tx.objectStore(STORE_NAME).put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    const storageChannel = window.BroadcastChannel ? new BroadcastChannel("voiceBlastStorage") : null;
+    if (storageChannel) {
+      storageChannel.onmessage = (event) => {
+        if (event.data === "sync") syncSavedDatasetsFromStorage({ key: SAVED_DATASETS_KEY });
+      };
+    }
+
+    function formatDisplayDate(isoString) {
+      if (!isoString) return "";
+      let parts = isoString.split(" ")[0].split("-");
+      if (parts.length === 3) {
+        let p1 = Number(parts[1]);
+        let p2 = Number(parts[2]);
+        let year = parts[0];
+        let day, month;
+        if (p1 > 12) { day = p1; month = p2; }
+        else if (p2 > 12) { month = p1; day = p2; }
+        else { day = p2; month = p1; }
+        return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+      }
+      return isoString;
+    }
+
+    async function loadSavedDatasets() {
+      try {
+        let parsed = await idbGet(SAVED_DATASETS_KEY);
+        if (!parsed) {
+          parsed = JSON.parse(localStorage.getItem(SAVED_DATASETS_KEY) || "{}");
+          if (Object.keys(parsed).length > 0) {
+            idbSet(SAVED_DATASETS_KEY, parsed).catch(console.error);
+          }
+        }
+        savedDatasets = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+
+        let needsSave = false;
+        for (let key in savedDatasets) {
+          let item = savedDatasets[key];
+          if (item && item.date && item.date.match(/^\d{4}-\d{2}-\d{2}$/)) {
+            let parts = item.date.split("-");
+            if (Number(parts[1]) > 12) {
+              let correctDate = `${parts[0]}-${parts[2]}-${parts[1]}`;
+              let correctFile = `${correctDate}.json`;
+              item.date = correctDate;
+              item.file = correctFile;
+              savedDatasets[correctFile] = item;
+              delete savedDatasets[key];
+              needsSave = true;
+            }
+          }
+        }
+        if (needsSave) {
+          idbSet(SAVED_DATASETS_KEY, savedDatasets).catch(console.error);
+        }
+
+      } catch (error) {
+        console.error("Storage error:", error);
+        savedDatasets = {};
+      }
+    }
+
+    async function persistSavedDatasets() {
+      await idbSet(SAVED_DATASETS_KEY, savedDatasets);
+      if (storageChannel) storageChannel.postMessage("sync");
+    }
+
+    let calendarDate = new Date();
+    let selectedCloudFile = null;
+
+    async function loadSavedDatasets() {
+      availableDates = await getSavedEntriesFromCloud();
+      console.log("Cloud Reports Found:", availableDates);
+      
+      if (availableDates.length > 0) {
+        // Find the most recent date to show in the calendar
+        let latest = availableDates.sort((a, b) => b.date.localeCompare(a.date))[0];
+        calendarDate = new Date(latest.date);
+      }
+      
+      refreshCalendar();
+      refreshAdminSelectors();
+    }
+
+    function refreshCalendar() {
+      const year = calendarDate.getFullYear();
+      const month = calendarDate.getMonth();
+      
+      const monthNames = ["January", "February", "March", "April", "May", "June", 
+                         "July", "August", "September", "October", "November", "December"];
+      
+      dom.calendarMonthYear.innerText = `${monthNames[month]} ${year}`;
+      
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      
+      let daysHtml = "";
+      
+      // Pad empty days
+      for (let i = 0; i < firstDay; i++) {
+        daysHtml += `<div class="day other-month"></div>`;
+      }
+      
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const item = availableDates.find(x => x.date === dateStr);
+        
+        let classes = ["day"];
+        if (item) classes.push("available");
+        if (selectedCloudFile === item?.file) classes.push("selected");
+        if (d === today.getDate() && month === today.getMonth() && year === today.getFullYear()) classes.push("today");
+        
+        daysHtml += `
+          <button type="button"
+               class="${classes.join(" ")}"
+               ${item ? `data-calendar-file="${escapeHtml(item.file)}" data-calendar-date="${escapeHtml(item.date)}"` : "disabled"}
+               aria-label="${item ? `Load report for ${formatDisplayDate(item.date)}` : `No report for ${dateStr}`}">
+            ${d}
+          </button>`;
+      }
+      
+      dom.calendarDays.innerHTML = daysHtml;
+    }
+
+    function selectCalendarDate(file, date) {
+      if (!file) return;
+      selectedCloudFile = file;
+      dom.cloudDateButton.innerText = formatDisplayDate(date);
+      dom.cloudDatePicker.classList.remove("active");
+      dom.cloudDateButton.setAttribute("aria-expanded", "false");
+      dom.fileName.innerText = `Ready to load ${formatDisplayDate(date)} (${file})`;
+      refreshCalendar();
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return "";
+      let parts = iso.split("-");
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      return iso;
+    }
+
+    function refreshAdminSelectors() {
+      let options = availableDates.length
+        ? availableDates.map(item => `<option value="${escapeHtml(item.file)}">${escapeHtml(item.date)}</option>`).join("")
+        : `<option value="">No cloud reports</option>`;
+
+      dom.downloadDateSelector.innerHTML = options;
+      dom.clearDateSelector.innerHTML = options;
+
+      dom.downloadSavedButton.disabled = !availableDates.length;
+      dom.deleteSavedButton.disabled = !availableDates.length;
+    }
+
+    async function downloadSavedData() {
+      let fileName = dom.downloadDateSelector.value;
+      if (!fileName) return;
+      try {
+        setProcessing(true);
+        let rows = await downloadFromCloud(fileName);
+        downloadJson(fileName.replace(".gz", ""), rows);
+        showMessage(`Downloaded ${fileName} successfully.`, "success");
+      } catch (err) {
+        showMessage("Download failed.", "error");
+      } finally {
+        setProcessing(false);
+      }
+    }
+
+    async function deleteSavedData() {
+      let fileName = dom.clearDateSelector.value;
+      if (!fileName || !confirm(`Permanently delete cloud report ${fileName}?`)) return;
+
+      try {
+        setProcessing(true);
+        await deleteFromCloud(fileName);
+        await loadSavedDatasets();
+        showMessage(`Deleted ${fileName} from cloud.`, "success");
+        if (selectedCloudFile === fileName) {
+          selectedCloudFile = null;
+          allRows = [];
+          filteredRows = [];
+          renderTable();
+          dom.fileName.innerText = "Select a date from the calendar";
+        }
+      } catch (err) {
+        showMessage("Cloud delete failed.", "error");
+      } finally {
+        setProcessing(false);
+      }
+    }
+
+
+
+    function loadRawJsonIntoDashboard(rawRows, fileName, skippedMessagePrefix = "Loaded") {
+      let result = normalizeRawRows(rawRows);
+      loadRowsIntoDashboard(result.rows, 1, result.skippedRows);
+      dom.fileName.innerText = fileName;
+      selectedCloudFile = fileName;
+      let selectedDate = availableDates.find(item => item.file === fileName)?.date;
+      if (selectedDate) {
+        calendarDate = new Date(selectedDate);
+        refreshCalendar();
+      }
+
+      showMessage(`${skippedMessagePrefix} ${pluralize(result.rows.length, "record")} from ${fileName}.`, "success");
+      return result;
+    }
+
+    function getAdminInputs() {
+      return [
+        { label: "Excel File 1", input: dom.adminFileInputOne, type: "excel-file" },
+        { label: "Excel File 2", input: dom.adminFileInputTwo, type: "excel-file" },
+        { label: "JSON Paste", input: dom.adminJsonPaste, type: "json-text" }
+      ];
+    }
+
+    function readExcelFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve([]);
+        let reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            let data = new Uint8Array(e.target.result);
+            let workbook = window.XLSX.read(data, { type: 'array', cellDates: false });
+            let sheetName = workbook.SheetNames[0];
+            let worksheet = workbook.Sheets[sheetName];
+            let json = window.XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+            resolve(json);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function parseAdminFiles() {
+      let rawRows = [];
+      let usedBoxes = 0;
+
+      if (!window.XLSX) {
+        showMessage("The spreadsheet parser did not load. Excel upload is unavailable.", "error");
+        return null;
+      }
+
+      setProcessing(true);
+      dom.saveJsonButton.innerText = "Processing...";
+
+      try {
+        for (let item of getAdminInputs()) {
+          if (item.type === "excel-file") {
+            let file = item.input.files[0];
+            if (!file) continue;
+            try {
+              let parsed = await readExcelFile(file);
+              if (!Array.isArray(parsed)) throw new Error("Parsed data is not an array");
+              rawRows.push(...parsed);
+              usedBoxes++;
+            } catch (error) {
+              showMessage(`Failed to parse ${item.label}. Ensure it is a valid Excel file.`, "error");
+              return null;
+            }
+          } else if (item.type === "json-text") {
+            let text = item.input.value.trim();
+            if (!text) continue;
+            try {
+              let parsed = JSON.parse(text);
+              if (!Array.isArray(parsed)) throw new Error("JSON is not an array");
+              rawRows.push(...parsed);
+              usedBoxes++;
+            } catch (error) {
+              showMessage(`${item.label} is not valid JSON.`, "error");
+              return null;
+            }
+          }
+        }
+
+        if (!usedBoxes) {
+          showMessage("Please select an Excel file or paste JSON data.", "error");
+          return null;
+        }
+
+        return { rawRows, usedBoxes };
+      } finally {
+        setProcessing(false);
+        dom.saveJsonButton.innerText = "Save & Load";
+      }
+    }
+
+    async function loadAvailableDates() {
+      await loadSavedDatasets();
+    }
+
+    async function loadSelectedJsonDate() {
+      let fileName = selectedCloudFile;
+      if (!fileName) {
+        showMessage("Please select a date from the calendar first.", "error");
+        return;
+      }
+
+      setProcessing(true);
+      try {
+        let rows = await downloadFromCloud(fileName);
+        loadRawJsonIntoDashboard(rows, fileName, "Cloud Loaded");
+      } catch (err) {
+        showMessage("Cloud download failed. Please check your connection.", "error");
+      } finally {
+        setProcessing(false);
+      }
+    }
+
+    async function saveAdminJson(options = {}) {
+      let parsedBoxes = await parseAdminFiles();
+      if (!parsedBoxes) return false;
+
+      let dataDate = dom.adminDate.value || inferDateFromRows(parsedBoxes.rawRows);
+      if (!dataDate) {
+        showMessage("Please select a date.", "error");
+        return false;
+      }
+
+      setProcessing(true);
+      try {
+        await uploadToCloud(dataDate + ".json", parsedBoxes.rawRows);
+        await loadSavedDatasets();
+        loadRawJsonIntoDashboard(parsedBoxes.rawRows, dataDate + ".json.gz", "Cloud Sync Success");
+        alert(`Data Uploaded Successfully!\n\nCompressed and synced ${parsedBoxes.rawRows.length} records to the cloud.`);
+        return true;
+      } catch (err) {
+        showMessage("Cloud sync failed. Check bucket settings.", "error");
+        return false;
+      } finally {
+        setProcessing(false);
+      }
+    }
+
+
+
+
+
+    async function syncSavedDatasetsFromStorage(event) {
+      if (event.key !== SAVED_DATASETS_KEY) return;
+
+      await loadSavedDatasets();
+      let latest = availableDates[0];
+      if (latest) selectCalendarDate(latest.file, latest.date);
+
+      if (latest && !dom.dashboardScreen.hidden) {
+        let rows = await downloadFromCloud(latest.file);
+        loadRawJsonIntoDashboard(rows, latest.file, "Updated");
+      }
+    }
+
+    // ── Filters & cards ───────────────────────────────────────────────────────────
+
+    function populateFilters() {
+      createMultiOptions("dateOptions", allRows.map(x => x.date));
+      createMultiOptions("campaignOptions", allRows.map(x => x.campaign));
+      createMultiOptions("agentOptions", allRows.map(x => x.agent));
+      createMultiOptions("outcomeOptions", allRows.map(x => x.outcome), outcomeLabels);
+      createMultiOptions("durationOptions", Object.keys(durationLabels), durationLabels);
+    }
+
+    function isAgentCall(row) {
+      let campaign = String(row.campaign || "").toLowerCase();
+      return campaign.includes("ksk") || campaign.includes("well");
+    }
+
+    function isVoiceBlast(row) {
+      let campaign = String(row.campaign || "").toLowerCase();
+      return campaign.includes("voice") || campaign.includes("hindivb");
+    }
+
+    function renderCards(rows = allRows) {
+      if (!allRows.length) {
+        dom.agentCards.innerHTML = `<div class="empty-state">No data loaded</div>`;
+        dom.vbCards.innerHTML = `<div class="empty-state">No data loaded</div>`;
+        return;
+      }
+
+      let uniqueNumbers = new Set();
+      let agentTotal = 0;
+      let voiceBlastTotal = 0;
+      let agentCounts = { A: 0, B: 0, DC: 0, N: 0, NP: 0 };
+      let voiceBlastCounts = { AB: 0, ADC: 0, NA: 0, PDROP: 0, PU: 0, SVYCLM: 0 };
+
+      rows.forEach(row => {
+        if (row.number) uniqueNumbers.add(row.number);
+
+        if (isAgentCall(row)) {
+          agentTotal++;
+          if (agentCounts[row.outcome] !== undefined) agentCounts[row.outcome]++;
+        }
+
+        if (isVoiceBlast(row)) {
+          voiceBlastTotal++;
+          if (voiceBlastCounts[row.outcome] !== undefined) voiceBlastCounts[row.outcome]++;
+        }
+      });
+
+      dom.agentCards.innerHTML = `
+    ${metricCard("Total Agent Calls", agentTotal, "agent")}
+    ${metricCard("Answered Calls", agentCounts.A, "success")}
+    ${metricCard("Busy Calls", agentCounts.B, "warning")}
+    ${metricCard("Call Disconnected", agentCounts.DC, "danger")}
+    ${metricCard("No Response", agentCounts.N, "agent")}
+    ${metricCard("Invalid / Switched Off", agentCounts.NP, "danger")}
+  `;
+
+      dom.vbCards.innerHTML = `
+    ${metricCard("Total Voice Blast Calls", voiceBlastTotal, "voice")}
+    ${metricCard("Busy - Voice Blast", voiceBlastCounts.AB, "warning")}
+    ${metricCard("Disconnected - Voice Blast", voiceBlastCounts.ADC, "danger")}
+    ${metricCard("No Response - Voice Blast", voiceBlastCounts.NA, "voice")}
+    ${metricCard("Call Dropped", voiceBlastCounts.PDROP, "warning")}
+    ${metricCard("Answered & Immediately Disconnected", voiceBlastCounts.PU, "warning")}
+    ${metricCard("IVR Message Fully Listened", voiceBlastCounts.SVYCLM, "success")}
+  `;
+    }
+
+    // ── Table ─────────────────────────────────────────────────────────────────────
+
+    function getFilteredRows() {
+      let dateState = getSelectionState("dateOptions");
+      let campaignState = getSelectionState("campaignOptions");
+      let agentState = getSelectionState("agentOptions");
+      let outcomeState = getSelectionState("outcomeOptions");
+      let durationState = getSelectionState("durationOptions");
+      let phoneSearch = dom.numberFilter.value.trim().toLowerCase();
+
+      return allRows.filter(r => {
+        let seconds = r.durationSeconds;
+        let matchesDuration = !durationState.isActive
+          || (seconds !== null && durationState.values.has("lt1") && seconds < 60)
+          || (seconds !== null && durationState.values.has("1to2") && seconds >= 60 && seconds < 120)
+          || (seconds !== null && durationState.values.has("2to5") && seconds >= 120 && seconds <= 300)
+          || (seconds !== null && durationState.values.has("gt5") && seconds > 300);
+
+        return (!dateState.isActive || dateState.values.has(r.date))
+          && (!campaignState.isActive || campaignState.values.has(r.campaign))
+          && (!agentState.isActive || agentState.values.has(r.agent))
+          && (!outcomeState.isActive || outcomeState.values.has(r.outcome))
+          && (!phoneSearch || r.numberSearch.includes(phoneSearch))
+          && matchesDuration;
+      });
+    }
+
+    function getActiveFilterText() {
+      let selectedCount = Object.keys(filterButtons).reduce((total, containerId) => {
+        let state = getSelectionState(containerId);
+        return total + (state.isActive ? state.selected.length : 0);
+      }, 0);
+      let extraFilters = [dom.numberFilter.value.trim()].filter(Boolean).length;
+      let activeCount = selectedCount + extraFilters;
+      return activeCount
+        ? `${pluralize(activeCount, "active filter")}. Exports use the matching rows shown below.`
+        : "No filters active. Exports include all loaded rows.";
+    }
+
+    function updateExportButtons() {
+      let disabled = filteredRows.length === 0;
+      dom.exportCsvButton.disabled = disabled;
+      dom.exportXlsxButton.disabled = disabled;
+    }
+
+    function renderTable() {
+      filteredRows = getFilteredRows();
+      let visibleRows = filteredRows.slice(0, TABLE_RENDER_LIMIT);
+      let isPreviewLimited = filteredRows.length > visibleRows.length;
+
+      updateFilterButtonLabels();
+      renderCards(filteredRows);
+      updateExportButtons();
+
+      dom.rowCount.innerText = allRows.length
+        ? `Showing ${visibleRows.length.toLocaleString("en-IN")} of ${filteredRows.length.toLocaleString("en-IN")} matching records (${allRows.length.toLocaleString("en-IN")} loaded)`
+        : "No records loaded";
+
+      dom.activeFilterText.innerText = allRows.length
+        ? `${getActiveFilterText()} ${isPreviewLimited ? `Table preview is limited to ${TABLE_RENDER_LIMIT.toLocaleString("en-IN")} rows for speed; CSV/XLSX exports include all matching rows.` : ""}`
+        : "";
+
+      dom.dataTable.innerHTML = `
+    <thead>
+      <tr>
+        <th>Call Date</th>
+        <th>Campaign Name</th>
+        <th>Phone Number</th>
+        <th>Call Duration</th>
+        <th>Agent ID</th>
+        <th>Call Result</th>
+        <th>Connection Status</th>
+        <th>Customer Name</th>
+        <th>Customer Address</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${visibleRows.length ? visibleRows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.campaign)}</td>
+          <td>${escapeHtml(r.number)}</td>
+          <td>${escapeHtml(r.duration)}</td>
+          <td>${escapeHtml(r.agent)}</td>
+          <td><span class="result-chip ${outcomeChipClass(r.outcome)}">${escapeHtml(outcomeLabels[r.outcome] || r.outcome)}</span></td>
+          <td>${escapeHtml(r.connect)}</td>
+          <td>${escapeHtml(r.name)}</td>
+          <td>${r.address ? escapeHtml(r.address) : "-"}</td>
+        </tr>
+      `).join("") : `
+        <tr class="empty-row">
+          <td colspan="9">${allRows.length ? "No matching records" : "No data loaded"}</td>
+        </tr>
+      `}
+    </tbody>
+  `;
+    }
+
+    function scheduleRender() {
+      window.clearTimeout(renderTimer);
+      renderTimer = window.setTimeout(renderTable, 120);
+    }
+
+    // ── Export ────────────────────────────────────────────────────────────────────
+
+    function getExportData(rows) {
+      return rows.map(row => {
+        let output = {};
+        exportColumns.forEach(col => { output[col.header] = col.value(row); });
+        return output;
+      });
+    }
+
+    function sanitizeCsvCell(value) {
+      let text = String(value ?? "");
+      return /^[=+\-@]/.test(text.trimStart()) ? `'${text}` : text;
+    }
+
+    function csvEscape(value) {
+      let text = sanitizeCsvCell(value);
+      return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function createExportFileName(extension) {
+      return `voice-blast-dashboard-${new Date().toISOString().slice(0, 10)}.${extension}`;
+    }
+
+    function exportCsv() {
+      filteredRows = getFilteredRows();
+      if (!filteredRows.length) { showMessage("There are no matching rows to export.", "error"); return; }
+      let rows = getExportData(filteredRows);
+      let headers = exportColumns.map(col => col.header);
+      let csv = [
+        headers.map(csvEscape).join(","),
+        ...rows.map(row => headers.map(h => csvEscape(row[h])).join(","))
+      ].join("\n");
+      let blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+      let url = URL.createObjectURL(blob);
+      let link = document.createElement("a");
+      link.href = url;
+      link.download = createExportFileName("csv");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      showMessage(`Exported ${pluralize(filteredRows.length, "row")} to CSV.`, "success");
+    }
+
+    function exportXlsx() {
+      filteredRows = getFilteredRows();
+      if (!filteredRows.length) { showMessage("There are no matching rows to export.", "error"); return; }
+      if (!window.XLSX) { showMessage("The spreadsheet parser did not load. XLSX export is unavailable.", "error"); return; }
+      let worksheet = window.XLSX.utils.json_to_sheet(getExportData(filteredRows));
+      let workbook = window.XLSX.utils.book_new();
+      window.XLSX.utils.book_append_sheet(workbook, worksheet, "Filtered Calls");
+      window.XLSX.writeFile(workbook, createExportFileName("xlsx"));
+      showMessage(`Exported ${pluralize(filteredRows.length, "row")} to XLSX.`, "success");
+    }
+
+    // ── Events ────────────────────────────────────────────────────────────────────
+
+    function getScreenFromLocation() {
+      let hash = window.location.hash;
+      let isAdmin = hash === "#admin";
+      return isAdmin ? "adminScreen" : "dashboardScreen";
+    }
+
+    function switchScreen(screenId) {
+      let isAdmin = screenId === "adminScreen";
+      dom.dashboardScreen.hidden = isAdmin;
+      dom.adminScreen.hidden = !isAdmin;
+
+
+
+      let hash = isAdmin ? "#admin" : "#dashboard";
+      if (window.location.hash !== hash) {
+        window.location.hash = hash;
+      }
+    }
+
+    function applyScreenFromLocation() {
+      switchScreen(getScreenFromLocation());
+    }
+
+    function handleDropdownClick(event) {
+      event.stopPropagation();
+      let actionButton = event.target.closest("[data-filter-action]");
+      if (actionButton) {
+        event.preventDefault();
+        let containerId = actionButton.dataset.filterContainer;
+        let shouldSelect = actionButton.dataset.filterAction === "select-all";
+        getOptionCheckboxes(containerId).forEach(cb => { cb.checked = shouldSelect; });
+        renderTable();
+        return;
+      }
+      if (event.target.matches('input[type="checkbox"]')) return;
+      let option = event.target.closest(".filter-option");
+      if (!option) return;
+      event.preventDefault();
+      let checkbox = option.querySelector('input[type="checkbox"]');
+      checkbox.checked = !checkbox.checked;
+      renderTable();
+    }
+
+
+    function bindEvents() {
+      dom.analyseButton.addEventListener("click", loadSelectedJsonDate);
+
+      dom.cloudDateButton.addEventListener("click", event => {
+        event.stopPropagation();
+        toggleDropdown("cloudDatePicker");
+        refreshCalendar();
+      });
+
+      dom.calendarDays.addEventListener("click", event => {
+        let day = event.target.closest("[data-calendar-file]");
+        if (!day) return;
+        selectCalendarDate(day.dataset.calendarFile, day.dataset.calendarDate);
+      });
+
+      dom.prevMonth.addEventListener("click", (e) => {
+        e.stopPropagation();
+        calendarDate.setMonth(calendarDate.getMonth() - 1);
+        refreshCalendar();
+      });
+
+      dom.nextMonth.addEventListener("click", (e) => {
+        e.stopPropagation();
+        calendarDate.setMonth(calendarDate.getMonth() + 1);
+        refreshCalendar();
+      });
+      dom.saveJsonButton.addEventListener("click", () => saveAdminJson());
+      dom.clearAdminButton.addEventListener("click", () => {
+        dom.adminFileInputOne.value = "";
+        dom.adminFileInputTwo.value = "";
+        dom.adminJsonPaste.value = "";
+      });
+      dom.downloadSavedButton.addEventListener("click", downloadSavedData);
+      dom.deleteSavedButton.addEventListener("click", deleteSavedData);
+
+
+
+      window.addEventListener("hashchange", applyScreenFromLocation);
+      window.addEventListener("popstate", applyScreenFromLocation);
+      window.addEventListener("storage", syncSavedDatasetsFromStorage);
+      dom.numberFilter.addEventListener("input", scheduleRender);
+      dom.clearFiltersButton.addEventListener("click", clearFilters);
+      dom.exportCsvButton.addEventListener("click", exportCsv);
+      dom.exportXlsxButton.addEventListener("click", exportXlsx);
+
+      document.querySelectorAll("[data-dropdown-target]").forEach(button => {
+        button.addEventListener("click", () => toggleDropdown(button.dataset.dropdownTarget));
+      });
+
+      document.querySelectorAll(".dropdown").forEach(dropdown => {
+        dropdown.addEventListener("click", handleDropdownClick);
+        dropdown.addEventListener("change", renderTable);
+      });
+
+      document.addEventListener("click", function (e) {
+        document.querySelectorAll(".multi-select").forEach(box => {
+          if (!box.contains(e.target)) {
+            box.classList.remove("active");
+            box.querySelector("button")?.setAttribute("aria-expanded", "false");
+          }
+        });
+      });
+    }
+
+    // ── Init ──────────────────────────────────────────────────────────────────────
+
+    async function init() {
+      bindEvents();
+      await loadSavedDatasets();
+      populateFilters();
+      renderTable();
+      applyScreenFromLocation();
+    }
+
+    init();
+  </script>
+
+</body>
+
+</html>
